@@ -1,4 +1,4 @@
-# Dialog Act Pytorch
+# Dialog Act Classification in Pytorch
 
 [![CI](https://github.com/naveed92/dialog-act-pytorch/actions/workflows/ci.yml/badge.svg)](https://github.com/naveed92/dialog-act-pytorch/actions/workflows/ci.yml)
 [![Docs](https://github.com/naveed92/dialog-act-pytorch/actions/workflows/docs.yml/badge.svg)](https://naveed92.github.io/dialog-act-pytorch/)
