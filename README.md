@@ -1,0 +1,426 @@
+# dialog-act-pytorch
+
+[![CI](https://github.com/naveed92/dialog-act-pytorch/actions/workflows/ci.yml/badge.svg)](https://github.com/naveed92/dialog-act-pytorch/actions/workflows/ci.yml)
+[![Docs](https://github.com/naveed92/dialog-act-pytorch/actions/workflows/docs.yml/badge.svg)](https://naveed92.github.io/dialog-act-pytorch/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+A PyTorch library for **dialogue act classification** with a hierarchical BiLSTM-CRF, with
+data loading for the Switchboard Dialog Act Corpus, a command line that runs each experiment
+over several seeds, and measured results for the model and its ablations.
+
+Dialogue act classification labels every utterance of a conversation with its function:
+a statement, a question, an answer, an acknowledgement. The label depends on the
+conversation as well as on the words. In the example below the same "Uh-huh." is an answer
+in one place and a sign of listening in another.
+
+```
+A  Do you have any pets?                 qy   yes-no question
+B  Uh-huh.                               ny   yes answer
+B  We have two cats.                     sd   statement
+A  Uh-huh.                               b    backchannel
+B  I think cats are easier than dogs.    sv   opinion
+A  Oh, definitely.                       aa   agreement
+```
+
+## Models
+
+The model is the hierarchical BiLSTM-CRF of
+[Kumar et al. (2018)](https://arxiv.org/abs/1709.04250): a BiLSTM reads the words of each
+utterance, a second BiLSTM reads the resulting utterance vectors in order, and a
+conditional random field (CRF) picks the best sequence of labels for the whole conversation.
+
+```
+words ──► word BiLSTM ──► pooling ──► utterance vector ──► dialogue BiLSTM ──┬──► linear ──► CRF ──► labels
+                                              │                              │
+                                              └────► speaker-graph GCN ──────┘   (optional)
+```
+
+Every variant is an option of one class, `DialogActTagger`:
+
+| Option | Values | What it changes |
+| --- | --- | --- |
+| `pooling` | `attention`, `last` | How the word states of an utterance become one vector: an attention-weighted average ([Yang et al., 2016](https://aclanthology.org/N16-1174/)), or the final states of the two LSTM directions |
+| `context` | `lstm`, `none` | The dialogue BiLSTM, or none, so that every utterance is classified from its own words |
+| `graph` | `False`, `True` | Adds a graph convolution ([Kipf and Welling, 2017](https://arxiv.org/abs/1609.02907)) over the speaker graph, in which every utterance is linked to the most recent utterance of the other speaker |
+| `decoder` | `crf`, `softmax` | A CRF that scores label transitions and decodes with Viterbi, or an independent softmax per utterance |
+| `utterance_encoder` | a module | Replaces the word-level BiLSTM, for example with a pre-trained transformer (`--encoder transformer`) |
+
+These are independent implementations, not the authors' code. The speaker-graph GCN is an
+experiment of this project and not a published model.
+
+## Results
+
+**Preliminary: one run per row**, with seed 0 and the default settings. The remaining seeds
+are still to be run, see [Status](#status), so read the table as a first measurement and not
+as a ranking. All numbers are percentages on the Switchboard Dialog Act Corpus and come from
+the files in [`results/`](results), through `scripts/summarize_results.py`.
+
+| Model | Test accuracy | Test macro F1 | Test accuracy, last epoch | Validation accuracy | Best epoch | Runs |
+| --- | --- | --- | --- | --- | --- | --- |
+| BiLSTM + dialogue BiLSTM + softmax | 76.2 | 42.7 | 75.6 | 78.9 | 9.0 | 1 |
+| BiLSTM + dialogue BiLSTM + CRF | 76.0 | 43.6 | 75.5 | 78.8 | 9.0 | 1 |
+| BiLSTM, last-state pooling + dialogue BiLSTM + CRF | 76.2 | 44.1 | 75.8 | 78.9 | 11.0 | 1 |
+| BiLSTM + dialogue BiLSTM + GCN + CRF | 77.2 | 49.2 | 76.6 | 79.2 | 12.0 | 1 |
+| BiLSTM + no context + softmax | 72.7 | 33.5 | 72.4 | 76.3 | 10.0 | 1 |
+| distilroberta-base + no context + softmax | 76.5 | 46.5 | 76.5 | 79.0 | 3.0 | 1 |
+
+Difference in test accuracy to the BiLSTM-CRF in the second row, with an interval from a
+paired bootstrap over the 19 test dialogues:
+
+| Model | Accuracy difference | 95% interval | Resamples in which it is ahead |
+| --- | --- | --- | --- |
+| BiLSTM + dialogue BiLSTM + softmax | +0.1 | -0.6 to +0.8 | 63% |
+| BiLSTM, last-state pooling + dialogue BiLSTM + CRF | +0.2 | -0.7 to +1.1 | 64% |
+| BiLSTM + dialogue BiLSTM + GCN + CRF | +1.2 | +0.2 to +2.3 | 99% |
+| BiLSTM + no context + softmax | -3.3 | -4.4 to -2.1 | 0% |
+| distilroberta-base + no context + softmax | +0.4 | -1.0 to +1.9 | 72% |
+
+How to read these:
+
+- **One run each.** A single run does not show how much the scores vary from seed to seed,
+  so differences of less than a point should not be read as real. The bootstrap intervals
+  cover the choice of test dialogues only, not that variation.
+- **Dialogue context is the clear effect.** Without the dialogue BiLSTM, accuracy is 3.3
+  points lower (interval 2.1 to 4.4) and macro F1 about 10 points lower.
+- **The CRF does not improve accuracy here**: 76.0 with it, 76.2 with a softmax layer.
+  Kumar et al. report a gain of 5 points from the CRF on their version of the corpus, 74.1 to
+  79.2. This run does not show such a gain.
+- **Attention and last-state pooling** give the same accuracy within the noise.
+- **The speaker-graph GCN** is 1.2 points ahead of the BiLSTM-CRF (interval 0.2 to 2.3) and
+  5.6 points ahead in macro F1. That is the largest difference among the context models,
+  and it rests on one run. The remaining seeds will show whether it holds.
+- **DistilRoBERTa without context reaches the level of the BiLSTM models with context**,
+  76.5. The row that adds the dialogue BiLSTM and CRF to it has not been run yet.
+- **Validation accuracy is 1.9 to 3.6 points above test accuracy** for every model. Duran et
+  al. (2023) also find validation above test on these files, by about 2 points for RoBERTa.
+- **Macro F1 is far below accuracy** because many labels are rare and hard. The table below
+  shows it: declarative questions (`qy^d`), which have the words of a statement, are almost
+  never found.
+
+**Against published numbers.**
+[Duran et al. (2023)](https://doi.org/10.1017/S1351324921000310) prepared the files used
+here and work with the same 41 labels and the same split. Their models classify every
+utterance on its own. They report a mean test accuracy over 10 runs of 73.06 for an LSTM and
+76.22 for RoBERTa; the two rows without context here are at 72.7 and 76.5. Kumar et al. (2018) report 79.2 for their hierarchical BiLSTM-CRF, with 42
+labels, a different preparation of the corpus and a validation split taken from the training
+dialogues, so their number and the ones here are not directly comparable.
+
+Scores of the 12 most frequent labels for the BiLSTM-CRF:
+
+| Label | Name | Test utterances | Share | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sd` | Statement-non-opinion | 1,317 | 32.3% | 76.6 | 87.9 | 81.8 |
+| `b` | Acknowledge (Backchannel) | 764 | 18.7% | 84.4 | 88.2 | 86.2 |
+| `sv` | Statement-opinion | 718 | 17.6% | 70.4 | 62.7 | 66.3 |
+| `%` | Abandoned or Turn-Exit, Uninterpretable | 349 | 8.6% | 76.9 | 81.1 | 78.9 |
+| `aa` | Agree/Accept | 207 | 5.1% | 63.3 | 60.9 | 62.1 |
+| `qy` | Yes-No-Question | 84 | 2.1% | 70.5 | 79.8 | 74.9 |
+| `fc` | Conventional-closing | 81 | 2.0% | 79.6 | 96.3 | 87.2 |
+| `ba` | Appreciation | 76 | 1.9% | 75.6 | 81.6 | 78.5 |
+| `ny` | Yes answers | 73 | 1.8% | 85.2 | 71.2 | 77.6 |
+| `qw` | Wh-Question | 55 | 1.3% | 68.3 | 74.5 | 71.3 |
+| `qy^d` | Declarative Yes-No-Question | 36 | 0.9% | 40.0 | 5.6 | 9.8 |
+| `bk` | Response Acknowledgement | 28 | 0.7% | 60.9 | 50.0 | 54.9 |
+
+## Quick start
+
+```bash
+git clone https://github.com/naveed92/dialog-act-pytorch.git
+cd dialog-act-pytorch
+pip install -e .
+
+python -m dialog_act.download      # corpus (23 MB) and GloVe vectors (862 MB)
+python -m dialog_act.train         # one run of the BiLSTM-CRF
+```
+
+Python 3.10 or newer and PyTorch are required. A GPU is not: on a 10-core laptop
+CPU an epoch of the BiLSTM-CRF takes about a minute, and a run stops after 14 to 17 epochs.
+
+To try the code without the large word-vector download, fetch only the corpus and start
+from random word vectors:
+
+```bash
+python -m dialog_act.download --only swda
+python -m dialog_act.train --embeddings random --epochs 3
+```
+
+## Running experiments
+
+The rows of the results table are these commands. Each ran once, with the default `--seeds 0`;
+add `--seeds 0-4` for five runs:
+
+```bash
+python -m dialog_act.train --decoder softmax                  --output results/bilstm_softmax.json
+python -m dialog_act.train                                    --output results/bilstm_crf.json
+python -m dialog_act.train --pooling last                     --output results/bilstm_crf_last.json
+python -m dialog_act.train --graph                            --output results/bilstm_crf_gcn.json
+python -m dialog_act.train --context none --decoder softmax   --output results/utterance_softmax.json
+
+pip install -e ".[transformer]"
+python -m dialog_act.train --encoder transformer --context none --decoder softmax \
+    --batch-size 2 --epochs 3 --device mps                    --output results/distilroberta_softmax.json
+
+python scripts/summarize_results.py results/*.json --reference results/bilstm_crf.json --labels 12
+```
+
+After `pip install`, `dialog-act-train`, `dialog-act-download` and `dialog-act-predict` are
+available as commands too.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--pooling` | `attention` | `attention` or `last` |
+| `--context` | `lstm` | `lstm` for the dialogue BiLSTM, `none` to classify every utterance on its own |
+| `--graph` | off | Add the speaker-graph GCN |
+| `--decoder` | `crf` | `crf` or `softmax` |
+| `--encoder` | `lstm` | `lstm` for word vectors and a BiLSTM, `transformer` for a pre-trained model (needs `pip install -e ".[transformer]"`) |
+| `--transformer-name` | `distilroberta-base` | Model of `--encoder transformer` |
+| `--utterance-hidden`, `--dialogue-hidden` | 100, 200 | Hidden sizes of the two BiLSTMs, per direction |
+| `--dropout` | 0.2 | Applied to the utterance vectors and the context vectors |
+| `--embeddings` | `glove` | `glove`, or `random` to start from random word vectors |
+| `--freeze-embeddings` | off | Keep the word vectors fixed |
+| `--min-count` | 2 | Training words rarer than this share the unknown-word vector |
+| `--max-utterance-len` | none | Tokens kept per utterance; 64 subwords for a transformer |
+| `--epochs`, `--patience` | 30, 5 | Upper limit of epochs, and epochs without a better validation accuracy before stopping |
+| `--batch-size`, `--lr` | 16, 1e-3 | Dialogues per batch and learning rate of Adam |
+| `--encoder-lr` | 2e-5 | Learning rate of a transformer encoder; the other layers use `--lr` |
+| `--seeds` | `0` | One run per seed, such as `0`, `0-4` or `0,2,5` |
+| `--device` | `auto` | `auto` uses CUDA when available, otherwise the CPU; `mps` works too |
+| `--output` | | Write all scores to a JSON file |
+| `--save` | | Save the model of the last seed for `dialog_act.predict` |
+
+## Labelling a conversation
+
+Train with `--save`, then pass a file with one `speaker|utterance` line per utterance:
+
+```bash
+python -m dialog_act.train --save save/tagger.pt
+python -m dialog_act.predict --checkpoint save/tagger.pt conversation.txt
+```
+
+```
+A|Do you have any pets?|qy
+B|Uh-huh.|ny
+B|We have two cats.|sd
+```
+
+Trained weights are not part of this repository; see [Data and licences](#data-and-licences).
+
+## Using the library
+
+```python
+import torch
+
+from dialog_act.data import LabelSet, Vocabulary, load_glove, read_split
+from dialog_act.dataloader import DialogueDataset, make_loader
+from dialog_act.models import DialogActTagger
+from dialog_act.predict import Predictor
+from dialog_act.trainer import Trainer
+
+train, val, test = (read_split("data", split) for split in ("train", "val", "test"))
+vocab, labels = Vocabulary.build(train), LabelSet.build(train)  # from the training split only
+emb_matrix, _ = load_glove("data/glove/glove.6B.300d.txt", vocab)
+train_loader, val_loader, test_loader = (
+    make_loader(DialogueDataset(split, vocab, labels), batch_size=16, shuffle=split is train)
+    for split in (train, val, test)
+)
+
+model = DialogActTagger(emb_matrix, len(labels), pooling="attention", context="lstm", graph=False, decoder="crf")
+trainer = Trainer(model, torch.optim.Adam(model.parameters(), lr=1e-3))
+result = trainer.fit(train_loader, val_loader, test_loader, epochs=30, patience=5)
+print(result["best_epoch"], result["test"]["best"]["accuracy"])
+
+config = {"encoder": "lstm", "pooling": "attention", "context": "lstm", "graph": False, "decoder": "crf"}
+predictor = Predictor(model, vocab, labels, config)
+predictor.predict([("A", "Do you have any pets?"), ("B", "Uh-huh."), ("B", "We have two cats.")])
+```
+
+- A `Dialogue` holds the speakers, texts and labels of one conversation. Any corpus with one
+  label per utterance fits; the tokenizer and GloVe vectors are for English.
+- A `Batch` stacks the utterances of all its dialogues, so no padded utterance is encoded.
+  `model(batch)` returns label scores, `model.loss(batch)` the training loss and
+  `model.predict(batch)` one list of label ids per dialogue, whatever their lengths.
+- `Trainer.fit` evaluates the whole validation split after every epoch, stops early and
+  restores the best weights before it returns.
+
+The [API reference](https://naveed92.github.io/dialog-act-pytorch/) documents every module and
+is rebuilt from the docstrings on each push to `main`.
+
+## Data and licences
+
+The [Switchboard Dialog Act Corpus](https://web.stanford.edu/~jurafsky/ws97/manual.august1.html)
+(SwDA) annotates 1,155 telephone conversations with dialogue acts. It is downloaded from
+[NathanDuran/Switchboard-Corpus](https://github.com/NathanDuran/Switchboard-Corpus) at a pinned
+commit, and the [GloVe](https://nlp.stanford.edu/projects/glove/) 6B word vectors from the
+Stanford NLP mirror on Hugging Face, both with checksum verification. No data is stored in
+this repository. [data/README.md](data/README.md) describes the files and their statistics.
+
+|  | train | val | test |
+| --- | --- | --- | --- |
+| Dialogues | 1,115 | 21 | 19 |
+| Utterances | 192,390 | 3,272 | 4,078 |
+| Labels that occur | 41 | 35 | 38 |
+| Share of the most frequent label | 37.7% | 38.8% | 32.3% |
+
+This version of the corpus has **41 labels**, because its author removed non-verbal
+utterances and joined interrupted utterances to the ones they continue. Papers often report
+42 or 43.
+
+The MIT licence of this repository covers the code only:
+
+- The SwDA dataset card on Hugging Face gives the licence of the annotations as
+  CC BY-NC-SA 3.0, which does not allow commercial use.
+- The repository the files are downloaded from is under GPL-3.0. No code from it is used here.
+- The underlying Switchboard-1 corpus is distributed by the Linguistic Data Consortium
+  ([LDC97S62](https://catalog.ldc.upenn.edu/LDC97S62)).
+- The GloVe vectors are made available under the Public Domain Dedication and License.
+
+Trained weights are not part of this release, since a model trained on the corpus may fall
+under the corpus terms.
+
+## Evaluation protocol
+
+- **Splits.** The training and test dialogues are the lists commonly used for SwDA, and the
+  validation split is the 21 dialogues in neither. Vocabulary and label set come from the
+  training split.
+- **Model selection.** After every epoch the model is evaluated on the whole validation
+  split. Training stops after 30 epochs or after 5 epochs without a better validation
+  accuracy, and the weights of the best epoch are restored. The test split is evaluated only
+  after training has ended. The results also give the test scores of the last epoch, which
+  involve no selection at all.
+- **Accuracy** is the share of utterances with the correct label, the usual SwDA metric.
+- **Macro F1** is the unweighted mean F1 over the labels that occur in the evaluated split:
+  35 labels on validation and 38 on test. The three labels absent from the test split have no
+  recall there and are left out instead of counted as zero.
+- **Seeds.** A seed fixes the initial weights, dropout and batch order. With several seeds
+  the tables show the mean and standard deviation over the runs.
+- **Paired bootstrap.** The test split has 19 dialogues, and utterances of one dialogue are
+  not independent. To see how much a difference between two models depends on which dialogues
+  are in the test split, the dialogues are resampled with replacement 10,000 times, the same
+  sample for both models, and the accuracy difference is recomputed each time.
+- **Settings.** All BiLSTM rows share one setting: hidden sizes of 100 and 200, dropout 0.2,
+  Adam with a learning rate of 1e-3, 16 dialogues per batch, GloVe vectors that are trained
+  further. A check of 8 dialogues per batch and of dropout 0.4 with the BiLSTM-CRF showed no
+  clear difference in validation accuracy, so the starting values were kept. The transformer row fine-tunes `distilroberta-base` for 3
+  epochs with AdamW, a learning rate of 2e-5 for the encoder and 1e-3 for the output layer,
+  2 dialogues per batch and at most 64 subwords per utterance. No setting was chosen on the
+  test split.
+
+## Status
+
+The code, the tests and the first measurements are in place. Still to do:
+
+- [ ] **Remaining seeds.** Every row is one run. Planned: five seeds for the BiLSTM rows and
+  three for the transformer rows, with means and standard deviations in the table.
+- [ ] **DistilRoBERTa with the dialogue BiLSTM and CRF.** This row answers whether context
+  and a CRF still help on top of a pre-trained encoder. Its first run used 14 GB of memory
+  with 2 dialogues per batch and was stopped; it needs a smaller batch first.
+- [ ] **A Japanese corpus.** The project began on Japanese data, and a public Japanese
+  corpus with one label per utterance is the next target.
+
+`results/distilroberta_softmax.json` records `--seeds 0-2` in its arguments but holds one
+run: the job was stopped after the first seed.
+
+## Project layout
+
+```
+src/dialog_act/
+├── data.py            corpus parser, tokenizer, vocabulary, label set, word vectors
+├── download.py        fetches corpus and word vectors (python -m dialog_act.download)
+├── dataloader.py      DialogueDataset, Batch, make_loader
+├── models/
+│   ├── components.py  utterance encoder, attention pooling, dialogue encoder
+│   ├── gcn.py         speaker graph and graph convolution layer
+│   ├── tagger.py      DialogActTagger
+│   └── transformer.py pre-trained transformer as utterance encoder (optional)
+├── metrics.py         accuracy, macro F1, per-label scores
+├── trainer.py         training loop, early stopping, best-weight restore
+├── train.py           experiments (python -m dialog_act.train)
+└── predict.py         Predictor, checkpoints (python -m dialog_act.predict)
+data/                  downloads land here; nothing is stored in the repository
+results/               JSON output of the runs reported above
+scripts/               summarize_results.py
+tests/                 unit tests and small end-to-end training tests
+```
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest          # runs in a few seconds on a synthetic corpus, no download needed
+ruff check . && ruff format --check .
+```
+
+The tests of the transformer encoder are skipped unless `transformers` is installed. To
+preview the API reference locally, run `pip install -e ".[docs]"` and then
+`pdoc dialog_act --docformat google`.
+
+## History
+
+The project began in 2020 as dialogue act classification on private Japanese data. This
+repository is a rewrite with a fresh history: the models were reimplemented as one class with
+options, and all experiments were rerun on a public corpus. The original data, labels and
+notebooks are not part of it.
+
+The rewrite fixed defects that affect results, so numbers from the earlier code are not
+comparable with the ones above. Each is now covered by a test:
+
+- Early stopping looked at the validation loss of the last batch only, and the best weights
+  were never restored.
+- Last-state pooling read both LSTM directions at the last word, where the backward LSTM has
+  seen a single word.
+- The tokenizer dropped punctuation, question marks included, and one-letter words such as
+  "I". It kept capital letters, for which the lowercase GloVe vectors have no entry.
+- The unknown-word vector was never trained, because every training word was in the
+  vocabulary.
+- Padding was a label the model could predict, and label ids changed from run to run.
+- Prediction failed on batches of dialogues with different lengths.
+
+A sister repository, [ecpe-pytorch](https://github.com/naveed92/ecpe-pytorch), applies the
+same kind of hierarchical encoder to emotion-cause pair extraction.
+
+## Citation
+
+If you use this code, please cite the papers behind the model and the corpus.
+
+```bibtex
+@inproceedings{kumar-etal-2018-dialogue,
+    title = "Dialogue Act Sequence Labeling using Hierarchical encoder with {CRF}",
+    author = "Kumar, Harshit and Agarwal, Arvind and Dasgupta, Riddhiman and Joshi, Sachindra and Kumar, Arun",
+    booktitle = "Proceedings of the Thirty-Second AAAI Conference on Artificial Intelligence",
+    year = "2018",
+    note = "arXiv:1709.04250"
+}
+
+@article{stolcke-etal-2000-dialogue,
+    title = "Dialogue Act Modeling for Automatic Tagging and Recognition of Conversational Speech",
+    author = "Stolcke, Andreas and Ries, Klaus and Coccaro, Noah and Shriberg, Elizabeth and Bates, Rebecca and Jurafsky, Daniel and Taylor, Paul and Martin, Rachel and Van Ess-Dykema, Carol and Meteer, Marie",
+    journal = "Computational Linguistics",
+    volume = "26",
+    number = "3",
+    year = "2000",
+    pages = "339--374",
+    url = "https://aclanthology.org/J00-3003/"
+}
+
+@techreport{jurafsky-etal-1997-switchboard,
+    title = "Switchboard {SWBD-DAMSL} Shallow-Discourse-Function Annotation Coders Manual, Draft 13",
+    author = "Jurafsky, Dan and Shriberg, Liz and Biasca, Debra",
+    institution = "University of Colorado, Boulder, Institute of Cognitive Science",
+    number = "97-02",
+    year = "1997"
+}
+
+@inproceedings{pennington-etal-2014-glove,
+    title = "{G}lo{V}e: Global Vectors for Word Representation",
+    author = "Pennington, Jeffrey and Socher, Richard and Manning, Christopher",
+    booktitle = "Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing",
+    year = "2014",
+    pages = "1532--1543",
+    url = "https://aclanthology.org/D14-1162/"
+}
+```
+
+## License
+
+The code is released under the [MIT License](LICENSE). The corpus and the word vectors are
+not covered by it; see [Data and licences](#data-and-licences).

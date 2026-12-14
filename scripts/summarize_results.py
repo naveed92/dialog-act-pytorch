@@ -54,8 +54,10 @@ def describe(args):
 
 
 def mean_std(values, scale=100.0, digits=1):
-    spread = statistics.stdev(values) if len(values) > 1 else 0.0
-    return f"{scale * statistics.mean(values):.{digits}f} ± {scale * spread:.{digits}f}"
+    """Mean and standard deviation in percent, or the value alone when there is a single run."""
+    if len(values) == 1:
+        return f"{scale * values[0]:.{digits}f}"
+    return f"{scale * statistics.mean(values):.{digits}f} ± {scale * statistics.stdev(values):.{digits}f}"
 
 
 def table(header, rows):

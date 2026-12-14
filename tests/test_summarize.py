@@ -38,7 +38,7 @@ def test_describe_names_every_variant():
 
 def test_mean_std():
     assert summarize_results.mean_std([0.70, 0.72]) == "71.0 ± 1.4"
-    assert summarize_results.mean_std([0.5]) == "50.0 ± 0.0"
+    assert summarize_results.mean_std([0.5]) == "50.0"  # a single run has no spread
 
 
 def test_paired_bootstrap_of_a_model_that_is_better_on_every_dialogue():
