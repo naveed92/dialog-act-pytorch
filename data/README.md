@@ -86,15 +86,14 @@ The MIT licence of this repository covers the code only.
 - The underlying recordings and transcripts, Switchboard-1, are distributed by the Linguistic
   Data Consortium as [LDC97S62][ldc].
 - The GloVe vectors are made available under the Public Domain Dedication and License, as the
-  README of [stanfordnlp/GloVe][glove-repo] states.
+  README of [stanfordnlp/GloVe][glove] states.
 
 Check these terms before using the data, and anything trained on it, outside research.
 
 [manual]: https://web.stanford.edu/~jurafsky/ws97/manual.august1.html
 [stolcke]: https://aclanthology.org/J00-3003/
 [duran]: https://github.com/NathanDuran/Switchboard-Corpus
-[glove]: https://nlp.stanford.edu/projects/glove/
-[glove-repo]: https://github.com/stanfordnlp/GloVe
+[glove]: https://github.com/stanfordnlp/GloVe
 [glove-paper]: https://aclanthology.org/D14-1162/
 [glove-hf]: https://huggingface.co/stanfordnlp/glove
 [swda-hf]: https://huggingface.co/datasets/cgpotts/swda

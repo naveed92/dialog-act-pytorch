@@ -46,7 +46,8 @@ Every variant is an option of one class, `DialogActTagger`:
 | `utterance_encoder` | a module | Replaces the word-level BiLSTM, for example with a pre-trained transformer (`--encoder transformer`) |
 
 These are independent implementations, not the authors' code. The speaker-graph GCN is an
-experiment of this project and not a published model.
+experiment of this project and not a published model. It is a much simpler relative of graph
+models of conversation such as [DialogueGCN](https://aclanthology.org/D19-1015/).
 
 ## Results
 
@@ -197,10 +198,15 @@ python -m dialog_act.train --save save/tagger.pt
 python -m dialog_act.predict --checkpoint save/tagger.pt conversation.txt
 ```
 
+For the conversation at the top of this page, a model trained with the first command prints
+
 ```
 A|Do you have any pets?|qy
 B|Uh-huh.|ny
 B|We have two cats.|sd
+A|Uh-huh.|b
+B|I think cats are easier than dogs.|sv
+A|Oh, definitely.|aa
 ```
 
 Trained weights are not part of this repository; see [Data and licences](#data-and-licences).
@@ -250,7 +256,7 @@ is rebuilt from the docstrings on each push to `main`.
 The [Switchboard Dialog Act Corpus](https://web.stanford.edu/~jurafsky/ws97/manual.august1.html)
 (SwDA) annotates 1,155 telephone conversations with dialogue acts. It is downloaded from
 [NathanDuran/Switchboard-Corpus](https://github.com/NathanDuran/Switchboard-Corpus) at a pinned
-commit, and the [GloVe](https://nlp.stanford.edu/projects/glove/) 6B word vectors from the
+commit, and the [GloVe](https://github.com/stanfordnlp/GloVe) 6B word vectors from the
 Stanford NLP mirror on Hugging Face, both with checksum verification. No data is stored in
 this repository. [data/README.md](data/README.md) describes the files and their statistics.
 
@@ -292,7 +298,10 @@ under the corpus terms.
   35 labels on validation and 38 on test. The three labels absent from the test split have no
   recall there and are left out instead of counted as zero.
 - **Seeds.** A seed fixes the initial weights, dropout and batch order. With several seeds
-  the tables show the mean and standard deviation over the runs.
+  the tables show the mean and standard deviation over the runs. A seed repeats a run
+  exactly only on the same machine with the same number of CPU threads, because the order of
+  floating-point sums changes with the thread count. The runs in `results/` used one thread
+  each (`OMP_NUM_THREADS=1`).
 - **Paired bootstrap.** The test split has 19 dialogues, and utterances of one dialogue are
   not independent. To see how much a difference between two models depends on which dialogues
   are in the test split, the dialogues are resampled with replacement 10,000 times, the same
