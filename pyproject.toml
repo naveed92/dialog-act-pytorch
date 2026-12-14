@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dialog-act"
+version = "0.1.0"
+description = "Dialogue act classification with a hierarchical BiLSTM-CRF in PyTorch"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Naveed Afzal" }]
+keywords = ["dialogue act classification", "switchboard", "SwDA", "BiLSTM-CRF", "nlp", "pytorch"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["numpy>=1.21", "torch>=1.12", "pytorch-crf>=0.7.2"]
+
+[project.optional-dependencies]
+transformer = ["transformers>=4.30"]
+dev = ["pytest>=7", "ruff>=0.4"]
+docs = ["pdoc>=14"]
+
+[project.scripts]
+dialog-act-download = "dialog_act.download:main"
+dialog-act-train = "dialog_act.train:main"
+dialog-act-predict = "dialog_act.predict:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B905"]  # zip() without strict=
