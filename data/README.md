@@ -71,7 +71,7 @@ Three things to know when comparing with other work:
 
 ## Word vectors
 
-[GloVe][glove] 6B, 300 dimensions: 400,000 lowercase words, trained on Wikipedia and Gigaword
+[GloVe][glove] 6B, 300 dimensions: 400,000 lowercase words, trained on Wikipedia 2014 and Gigaword 5
 ([Pennington et al., 2014][glove-paper]). The archive is fetched from the Stanford NLP
 mirror on Hugging Face, [stanfordnlp/glove][glove-hf], and only the 300-dimensional file is
 kept.
@@ -85,7 +85,8 @@ The MIT licence of this repository covers the code only.
 - The repository the files are downloaded from is under GPL-3.0. No code from it is used here.
 - The underlying recordings and transcripts, Switchboard-1, are distributed by the Linguistic
   Data Consortium as [LDC97S62][ldc].
-- For the licence of the GloVe vectors see the [GloVe project page][glove].
+- The GloVe vectors are made available under the Public Domain Dedication and License, as the
+  README of [stanfordnlp/GloVe][glove-repo] states.
 
 Check these terms before using the data, and anything trained on it, outside research.
 
@@ -93,6 +94,7 @@ Check these terms before using the data, and anything trained on it, outside res
 [stolcke]: https://aclanthology.org/J00-3003/
 [duran]: https://github.com/NathanDuran/Switchboard-Corpus
 [glove]: https://nlp.stanford.edu/projects/glove/
+[glove-repo]: https://github.com/stanfordnlp/GloVe
 [glove-paper]: https://aclanthology.org/D14-1162/
 [glove-hf]: https://huggingface.co/stanfordnlp/glove
 [swda-hf]: https://huggingface.co/datasets/cgpotts/swda
