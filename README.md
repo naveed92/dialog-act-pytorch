@@ -323,6 +323,10 @@ The code, the tests and the first measurements are in place. Still to do:
 - [ ] **DistilRoBERTa with the dialogue BiLSTM and CRF.** This row answers whether context
   and a CRF still help on top of a pre-trained encoder. Its first run used 14 GB of memory
   with 2 dialogues per batch and was stopped; it needs a smaller batch first.
+- [ ] **Documentation of the architectures.** A guide that explains each part of the model
+  and why it is there: the word BiLSTM and the two kinds of pooling, the dialogue BiLSTM, the
+  CRF and what its transitions add over a softmax layer, the speaker graph and its
+  convolution, and the transformer encoder, with diagrams and the tensor shapes at each step.
 - [ ] **A Japanese corpus.** The project began on Japanese data, and a public Japanese
   corpus with one label per utterance is the next target.
 
