@@ -323,6 +323,12 @@ The code, the tests and the first measurements are in place. Still to do:
 - [ ] **DistilRoBERTa with the dialogue BiLSTM and CRF.** This row answers whether context
   and a CRF still help on top of a pre-trained encoder. Its first run used 14 GB of memory
   with 2 dialogues per batch and was stopped; it needs a smaller batch first.
+- [ ] **An LLM baseline.** A large language model that has not been trained on the corpus
+  labels the test dialogues from the descriptions of the 41 labels, once utterance by
+  utterance and once with the rest of the dialogue as context. The row is a reference point
+  with the size of the model beside it, not a like-for-like comparison. A hosted model
+  needs an API key and sends corpus text to a third party, so check the corpus terms first
+  (see [Data and licences](#data-and-licences)); an open model that runs locally avoids both.
 - [ ] **Documentation of the architectures.** A guide that explains each part of the model
   and why it is there: the word BiLSTM and the two kinds of pooling, the dialogue BiLSTM, the
   CRF and what its transitions add over a softmax layer, the speaker graph and its
