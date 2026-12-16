@@ -9,7 +9,8 @@ The options select the variant of the model::
     python -m dialog_act.train --context none --decoder softmax # every utterance on its own
 
 Each seed is one training run. The epoch is chosen on the validation split and the test
-split is evaluated once training has ended. ``--output`` writes all scores to a JSON file.
+split is evaluated once training has ended. ``--output`` writes all scores to a JSON file,
+and ``--resume`` keeps the runs that file already holds and trains the remaining seeds only.
 """
 
 from __future__ import annotations
@@ -43,6 +44,10 @@ from dialog_act.utils import get_device, set_seed
 logger = logging.getLogger("dialog_act.train")
 
 SUMMARY_METRICS = ("accuracy", "macro_f1")
+
+# Options that may differ between a job and the one that --resume continues: they select the
+# seeds, the files and the machine, not the model or the way it is trained.
+RESUME_IGNORED = ("seeds", "output", "save", "resume", "device", "data_dir", "glove_path")
 
 
 def parse_seeds(spec):
@@ -88,6 +93,7 @@ def build_parser():
     training.add_argument("--device", default="auto", help="auto, cpu, cuda or mps")
 
     parser.add_argument("--output", help="write the results to this JSON file")
+    parser.add_argument("--resume", action="store_true", help="keep the runs already in --output, skip their seeds")
     parser.add_argument("--save", help="save the model of the last seed to this file, for dialog_act.predict")
     return parser
 
@@ -177,6 +183,28 @@ def summarize(runs):
     return summary
 
 
+def load_runs(path, args):
+    """The finished runs in the result file ``path``, for ``--resume``. Empty if there is no file.
+
+    The file must come from a job with the same settings: every option outside
+    `RESUME_IGNORED` has to match, so that all runs of a file are runs of one experiment.
+    """
+    path = Path(path)
+    if not path.exists():
+        return []
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    stored = payload["args"]
+    changed = sorted(
+        name for name, value in vars(args).items() if name not in RESUME_IGNORED and stored.get(name) != value
+    )
+    if changed:
+        details = ", ".join(
+            f"{name}: {stored.get(name)!r} in the file, {getattr(args, name)!r} now" for name in changed
+        )
+        raise SystemExit(f"cannot resume {path}: it was written with other settings ({details})")
+    return payload["runs"]
+
+
 def write_results(path, args, info, label_set, runs):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -190,24 +218,35 @@ def write_results(path, args, info, label_set, runs):
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.resume and not args.output:
+        parser.error("--resume needs --output")
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    runs = load_runs(args.output, args) if args.resume else []
+    finished = {run["seed"] for run in runs}
     device = get_device(args.device)
     config = model_config(args)
 
     datasets, text_encoder, label_set, emb_matrix, info = load_data(args, config)
     logger.info("%s on %s", info, device)
 
-    runs, model = [], None
+    model = None
     for seed in args.seeds:
+        if seed in finished:
+            logger.info("seed %d: already in %s, skipped", seed, args.output)
+            continue
         result, model = run_seed(seed, args, config, datasets, label_set, emb_matrix, device)
         runs.append(result)
+        runs.sort(key=lambda run: run["seed"])
         if args.output:  # after every seed, so that an interrupted job keeps its finished runs
             write_results(args.output, args, info, label_set, runs)
 
     for name, value in summarize(runs).items():
         logger.info("%-22s %.4f ± %.4f", name, value["mean"], value["std"])
-    if args.save:
+    if args.save and model is None:
+        logger.warning("no seed was trained, %s not written", args.save)
+    elif args.save:
         Predictor(model, text_encoder, label_set, config).save(args.save)
         logger.info("Saved %s", args.save)
     return runs
