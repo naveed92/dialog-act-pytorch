@@ -6,7 +6,8 @@
 
 A PyTorch library for **dialogue act classification** with a hierarchical BiLSTM-CRF, with
 data loading for the Switchboard Dialog Act Corpus, a command line that runs each experiment
-over several seeds, and measured results for the model and its ablations.
+over several seeds, and measured results for the model, its ablations and, as a reference
+point, a large language model that is not trained at all.
 
 Dialogue act classification labels every utterance of a conversation with its function:
 a statement, a question, an answer, an acknowledgement. The label depends on the
@@ -64,6 +65,13 @@ the files in [`results/`](results), through `scripts/summarize_results.py`.
 | BiLSTM + dialogue BiLSTM + GCN + CRF | 77.2 | 49.2 | 76.6 | 79.2 | 12.0 | 1 |
 | BiLSTM + no context + softmax | 72.7 | 33.5 | 72.4 | 76.3 | 10.0 | 1 |
 | distilroberta-base + no context + softmax | 76.5 | 46.5 | 76.5 | 79.0 | 3.0 | 1 |
+| distilroberta-base + dialogue BiLSTM + CRF | 79.0 | 53.7 | 79.2 | 82.0 | 2.0 | 1 |
+| claude-opus-5.5, not trained, whole dialogue | 79.8 | 59.0 | – | 81.3 | – | 1 |
+
+The last row is a reference point and not a model of this library: Claude Opus 5.5 labels
+every dialogue from a description of the 41 labels, without any training, see
+[A language model as a reference point](#a-language-model-as-a-reference-point). It has no
+epochs, hence the dashes.
 
 Difference in test accuracy to the BiLSTM-CRF in the second row, with an interval from a
 paired bootstrap over the 19 test dialogues:
@@ -75,6 +83,8 @@ paired bootstrap over the 19 test dialogues:
 | BiLSTM + dialogue BiLSTM + GCN + CRF | +1.2 | +0.2 to +2.3 | 99% |
 | BiLSTM + no context + softmax | -3.3 | -4.4 to -2.1 | 0% |
 | distilroberta-base + no context + softmax | +0.4 | -1.0 to +1.9 | 72% |
+| distilroberta-base + dialogue BiLSTM + CRF | +2.9 | +1.7 to +4.2 | 100% |
+| claude-opus-5.5, not trained, whole dialogue | +3.8 | +1.8 to +5.9 | 100% |
 
 How to read these:
 
@@ -88,12 +98,29 @@ How to read these:
   79.2. This run does not show such a gain.
 - **Attention and last-state pooling** give the same accuracy within the noise.
 - **The speaker-graph GCN** is 1.2 points ahead of the BiLSTM-CRF (interval 0.2 to 2.3) and
-  5.6 points ahead in macro F1. That is the largest difference among the context models,
-  and it rests on one run. The remaining seeds will show whether it holds.
+  5.6 points ahead in macro F1. That is the largest difference among the BiLSTM models
+  with context, and it rests on one run. The remaining seeds will show whether it holds.
 - **DistilRoBERTa without context reaches the level of the BiLSTM models with context**,
-  76.5. The row that adds the dialogue BiLSTM and CRF to it has not been run yet.
-- **Validation accuracy is 1.9 to 3.6 points above test accuracy** for every model. Duran et
-  al. (2023) also find validation above test on these files, by about 2 points for RoBERTa.
+  76.5.
+- **Context helps a pre-trained encoder too.** With the dialogue BiLSTM and the CRF on top,
+  DistilRoBERTa reaches 79.0, the best trained row of the table: 2.5 points above
+  DistilRoBERTa without context (interval 1.4 to 3.7) and 7 points above it in macro F1. This
+  is one run as well.
+- **A language model without training is level with the best trained model.** Claude Opus
+  5.5 reaches 79.8, which is 0.9 points above DistilRoBERTa with context, with an interval
+  from -0.9 to +2.5: no clear difference in accuracy. In macro F1 it is 5 points ahead, 59.0
+  against 53.7, because it finds rare labels from their description alone. Declarative
+  yes-no questions (`qy^d`) have an F1 of 59 with it, 25 with DistilRoBERTa and context and
+  10 with the BiLSTM-CRF; reformulations (`bf`) 39, 0 and 0. On labels that follow
+  conventions of the corpus it is behind the trained DistilRoBERTa: 76 against 82 for
+  abandoned utterances (`%`) and 49 against 67 for response acknowledgements (`bk`). The
+  comparison is not like for like: the model is far larger, its size is not published, and
+  the corpus has been public for decades, so the model may have seen these dialogues with
+  their labels.
+- **Validation accuracy is 1.9 to 3.6 points above test accuracy** for every trained model.
+  Duran et al. (2023) also find validation above test on these files, by about 2 points for
+  RoBERTa. The language model, for which nothing is selected on the validation split, is 1.5
+  points higher there too, so a good part of the gap is that the test dialogues are harder.
 - **Macro F1 is far below accuracy** because many labels are rare and hard. The table below
   shows it: declarative questions (`qy^d`), which have the words of a statement, are almost
   never found.
@@ -148,7 +175,7 @@ python -m dialog_act.train --embeddings random --epochs 3
 ## Running experiments
 
 The rows of the results table are these commands. Each ran once, with the default `--seeds 0`;
-add `--seeds 0-4` for five runs:
+add `--seeds 0-4 --resume` for five runs, of which the finished ones are kept:
 
 ```bash
 python -m dialog_act.train --decoder softmax                  --output results/bilstm_softmax.json
@@ -160,12 +187,43 @@ python -m dialog_act.train --context none --decoder softmax   --output results/u
 pip install -e ".[transformer]"
 python -m dialog_act.train --encoder transformer --context none --decoder softmax \
     --batch-size 2 --epochs 3 --device mps                    --output results/distilroberta_softmax.json
+python -m dialog_act.train --encoder transformer \
+    --batch-size 2 --epochs 3 --device mps                    --output results/distilroberta_bilstm_crf.json
 
 python scripts/summarize_results.py results/*.json --reference results/bilstm_crf.json --labels 12
 ```
 
 After `pip install`, `dialog-act-train`, `dialog-act-download` and `dialog-act-predict` are
 available as commands too.
+
+### A language model as a reference point
+
+`dialog_act.llm` asks a hosted language model for the labels. It trains nothing. Every
+request holds a guide to the 41 labels, with the name and the example of the coders' manual
+and a short description for each, and one whole dialogue as numbered lines; the answer is one
+label per utterance. The requests go to [OpenRouter](https://openrouter.ai) and need a key in the
+environment variable `OPENROUTER_API_KEY` or in a `.env` file:
+
+```bash
+python -m dialog_act.llm --dry-run --splits val test     # requests, tokens and cost; sends nothing
+python -m dialog_act.llm --splits val test --max-cost 2  --output results/llm_opus.json
+```
+
+- **It costs money and sends corpus text to a third party.** The row above cost 1.53 US
+  dollars for the 40 dialogues of the validation and test splits: 207,000 input and 35,000
+  output tokens with `anthropic/claude-opus-5.5`. Check the terms of the corpus before
+  sending it anywhere, see [Data and licences](#data-and-licences). A run stops before the
+  request that could take it above `--max-cost`.
+- **Interrupted runs continue.** The labels of every finished dialogue are stored in the
+  output file, with the prompt, and a later run with the same model and prompt asks for the
+  missing dialogues only.
+- **Settings of the row.** The default prompt of `dialog_act/llm.py`, written before any
+  request and not changed afterwards; it was tried on two validation dialogues first.
+  Reasoning effort `minimal`, the lowest that this model accepts; the answers report no
+  reasoning tokens. Every utterance of the two splits received a valid label. An utterance
+  without one would count as an error.
+- `--model` takes any model id of OpenRouter, `--limit N` labels the first N dialogues of a
+  split, and `--reasoning-effort` goes from `none` to `high`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -187,6 +245,7 @@ available as commands too.
 | `--seeds` | `0` | One run per seed, such as `0`, `0-4` or `0,2,5` |
 | `--device` | `auto` | `auto` uses CUDA when available, otherwise the CPU; `mps` works too |
 | `--output` | | Write all scores to a JSON file |
+| `--resume` | off | Keep the runs that the `--output` file already holds and train the other seeds only; the settings must be the same |
 | `--save` | | Save the model of the last seed for `dialog_act.predict` |
 
 ## Labelling a conversation
@@ -306,13 +365,22 @@ under the corpus terms.
   not independent. To see how much a difference between two models depends on which dialogues
   are in the test split, the dialogues are resampled with replacement 10,000 times, the same
   sample for both models, and the accuracy difference is recomputed each time.
+- **Language model.** The row of the language model involves no training and no selection:
+  one prompt, one pass over the validation split and one over the test split. Its accuracy
+  and macro F1 are computed as for the other rows, and it enters the paired bootstrap with
+  its correct labels per test dialogue.
 - **Settings.** All BiLSTM rows share one setting: hidden sizes of 100 and 200, dropout 0.2,
   Adam with a learning rate of 1e-3, 16 dialogues per batch, GloVe vectors that are trained
   further. A check of 8 dialogues per batch and of dropout 0.4 with the BiLSTM-CRF showed no
-  clear difference in validation accuracy, so the starting values were kept. The transformer row fine-tunes `distilroberta-base` for 3
-  epochs with AdamW, a learning rate of 2e-5 for the encoder and 1e-3 for the output layer,
+  clear difference in validation accuracy, so the starting values were kept. The transformer rows fine-tune `distilroberta-base` for 3
+  epochs with AdamW, a learning rate of 2e-5 for the encoder and 1e-3 for the other layers,
   2 dialogues per batch and at most 64 subwords per utterance. No setting was chosen on the
   test split.
+- **Memory on Apple silicon.** With `--device mps` the transformer rows hold about 1.3 GB of
+  tensors, but PyTorch keeps freed memory of every batch shape and the process grows to 14 GB
+  within minutes. `PYTORCH_MPS_LOW_WATERMARK_RATIO=0.4` and
+  `PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.7` keep it near 10 GB on a 24 GB machine at the same
+  speed, about 11 minutes per epoch.
 
 ## Status
 
@@ -320,15 +388,13 @@ The code, the tests and the first measurements are in place. Still to do:
 
 - [ ] **Remaining seeds.** Every row is one run. Planned: five seeds for the BiLSTM rows and
   three for the transformer rows, with means and standard deviations in the table.
-- [ ] **DistilRoBERTa with the dialogue BiLSTM and CRF.** This row answers whether context
-  and a CRF still help on top of a pre-trained encoder. Its first run used 14 GB of memory
-  with 2 dialogues per batch and was stopped; it needs a smaller batch first.
-- [ ] **An LLM baseline.** A large language model that has not been trained on the corpus
-  labels the test dialogues from the descriptions of the 41 labels, once utterance by
-  utterance and once with the rest of the dialogue as context. The row is a reference point
-  with the size of the model beside it, not a like-for-like comparison. A hosted model
-  needs an API key and sends corpus text to a third party, so check the corpus terms first
-  (see [Data and licences](#data-and-licences)); an open model that runs locally avoids both.
+- [x] **DistilRoBERTa with the dialogue BiLSTM and CRF.** The first run is in the table. The
+  14 GB of an earlier attempt were cached memory and not the batch size, see
+  [Evaluation protocol](#evaluation-protocol).
+- [x] **An LLM baseline.** Claude Opus 5.5 labels whole dialogues from the descriptions of
+  the 41 labels, see [A language model as a reference point](#a-language-model-as-a-reference-point).
+  The size of the model is not published. Still open: an open model that runs locally, which
+  needs no key, sends no corpus text to a third party and has a known size.
 - [ ] **Documentation of the architectures.** A guide that explains each part of the model
   and why it is there: the word BiLSTM and the two kinds of pooling, the dialogue BiLSTM, the
   CRF and what its transitions add over a softmax layer, the speaker graph and its
@@ -354,6 +420,7 @@ src/dialog_act/
 ├── metrics.py         accuracy, macro F1, per-label scores
 ├── trainer.py         training loop, early stopping, best-weight restore
 ├── train.py           experiments (python -m dialog_act.train)
+├── llm.py             a language model that is not trained, as a reference (python -m dialog_act.llm)
 └── predict.py         Predictor, checkpoints (python -m dialog_act.predict)
 data/                  downloads land here; nothing is stored in the repository
 results/               JSON output of the runs reported above
