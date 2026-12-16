@@ -39,6 +39,22 @@ def test_describe_names_every_variant():
 def test_mean_std():
     assert summarize_results.mean_std([0.70, 0.72]) == "71.0 ± 1.4"
     assert summarize_results.mean_std([0.5]) == "50.0"  # a single run has no spread
+    assert summarize_results.mean_std([None]) == "–"  # a score that the run does not have
+
+
+def test_a_language_model_gets_a_row_and_is_compared_once_it_has_test_scores():
+    reference = fake_result([(5, 6)])
+    language_model = fake_result([(7, 8)], encoder="llm", model="anthropic/claude-opus-5.5")
+    run = language_model["runs"][0]
+    del run["best_epoch"], run["test"]["last"], run["val"]
+    assert summarize_results.describe(language_model["args"]) == "claude-opus-5.5, not trained, whole dialogue"
+    row = summarize_results.results_table([reference, language_model]).splitlines()[-1]
+    assert row == "| claude-opus-5.5, not trained, whole dialogue | 75.0 | 50.0 | – | – | – | 1 |"
+    assert "+20.0" in summarize_results.comparison_table([reference, language_model], reference)
+
+    del run["test"]  # only the validation split is labelled so far
+    assert "| – | – | – | – | – | 1 |" in summarize_results.results_table([language_model])
+    assert "claude" not in summarize_results.comparison_table([reference, language_model], reference)
 
 
 def test_paired_bootstrap_of_a_model_that_is_better_on_every_dialogue():

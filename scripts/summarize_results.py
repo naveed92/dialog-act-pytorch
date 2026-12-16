@@ -41,6 +41,8 @@ TAG_NAMES = {
 
 def describe(args):
     """A short name of the model that a set of command-line arguments selects."""
+    if args["encoder"] == "llm":
+        return f"{args['model'].split('/')[-1]}, not trained, whole dialogue"
     if args["encoder"] == "transformer":
         encoder = args["transformer_name"]
     else:
@@ -54,7 +56,13 @@ def describe(args):
 
 
 def mean_std(values, scale=100.0, digits=1):
-    """Mean and standard deviation in percent, or the value alone when there is a single run."""
+    """Mean and standard deviation in percent, or the value alone when there is a single run.
+
+    A dash when a run has no such score: a language model that is not trained has no last
+    epoch, and a split that it has not labelled has no scores.
+    """
+    if None in values:
+        return "–"
     if len(values) == 1:
         return f"{scale * values[0]:.{digits}f}"
     return f"{scale * statistics.mean(values):.{digits}f} ± {scale * statistics.stdev(values):.{digits}f}"
@@ -66,20 +74,26 @@ def table(header, rows):
     return "\n".join(lines)
 
 
+def get_score(run, split, which, metric):
+    """A score of a run, or None if the run does not have it."""
+    return run.get(split, {}).get(which, {}).get(metric)
+
+
 def results_table(results):
     header = ("Model", "Test accuracy", "Test macro F1", "Test accuracy, last epoch", "Validation accuracy")
     header += ("Best epoch", "Runs")
     rows = []
     for result in results:
         runs = result["runs"]
+        epochs = [run["best_epoch"] for run in runs if "best_epoch" in run]
         rows.append(
             (
                 describe(result["args"]),
-                mean_std([run["test"]["best"]["accuracy"] for run in runs]),
-                mean_std([run["test"]["best"]["macro_f1"] for run in runs]),
-                mean_std([run["test"]["last"]["accuracy"] for run in runs]),
-                mean_std([run["val"]["best"]["accuracy"] for run in runs]),
-                f"{statistics.mean(run['best_epoch'] for run in runs):.1f}",
+                mean_std([get_score(run, "test", "best", "accuracy") for run in runs]),
+                mean_std([get_score(run, "test", "best", "macro_f1") for run in runs]),
+                mean_std([get_score(run, "test", "last", "accuracy") for run in runs]),
+                mean_std([get_score(run, "val", "best", "accuracy") for run in runs]),
+                f"{statistics.mean(epochs):.1f}" if epochs else "–",
                 str(len(runs)),
             )
         )
@@ -123,7 +137,7 @@ def comparison_table(results, reference):
     header = ("Model", "Accuracy difference", "95% interval", "Resamples in which it is ahead")
     rows = []
     for result in results:
-        if result is reference:
+        if result is reference or not all("test" in run for run in result["runs"]):
             continue
         difference, low, high, ahead = paired_bootstrap(result, reference)
         rows.append(

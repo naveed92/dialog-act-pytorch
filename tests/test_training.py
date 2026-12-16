@@ -214,6 +214,44 @@ def test_command_line_trains_writes_results_and_labels_a_conversation(data_dir, 
     assert all(line.rsplit("|", 1)[1] in result["labels"] for line in lines)
 
 
+def test_resume_keeps_finished_runs_and_trains_the_other_seeds(data_dir, tmp_path, monkeypatch):
+    output = tmp_path / "result.json"
+    options = ["--data-dir", str(data_dir), "--min-count", "1", "--epochs", "2", "--utterance-hidden", "4"]
+    options += ["--output", str(output)]
+    train.main([*options, "--seeds", "1"])
+    first = json.loads(output.read_text())["runs"]
+
+    trained = []
+    run_seed = train.run_seed
+    monkeypatch.setattr(train, "run_seed", lambda seed, *rest: trained.append(seed) or run_seed(seed, *rest))
+    runs = train.main([*options, "--seeds", "0-2", "--resume"])
+    assert trained == [0, 2]
+    result = json.loads(output.read_text())
+    assert [run["seed"] for run in result["runs"]] == [0, 1, 2] == [run["seed"] for run in runs]
+    assert result["runs"][1] == first[0]
+    assert result["args"]["seeds"] == [0, 1, 2]
+    accuracies = [run["test"]["best"]["accuracy"] for run in result["runs"]]
+    assert result["summary"]["test_best_accuracy"]["mean"] == pytest.approx(sum(accuracies) / 3)
+
+    # Without --resume the file is replaced, and with every seed finished nothing is trained.
+    trained.clear()
+    assert len(train.main([*options, "--seeds", "0-2", "--resume", "--save", str(tmp_path / "tagger.pt")])) == 3
+    assert trained == [] and not (tmp_path / "tagger.pt").exists()
+    assert [run["seed"] for run in train.main([*options, "--seeds", "2"])] == [2] == trained
+
+
+def test_resume_refuses_a_file_written_with_other_settings(data_dir, tmp_path):
+    output = tmp_path / "result.json"
+    options = ["--data-dir", str(data_dir), "--min-count", "1", "--epochs", "1", "--output", str(output)]
+    assert len(train.main([*options, "--resume"])) == 1  # no file yet: an ordinary run
+    before = output.read_text()
+    with pytest.raises(SystemExit, match="decoder: 'crf' in the file, 'softmax' now"):
+        train.main([*options, "--resume", "--seeds", "1", "--decoder", "softmax"])
+    assert output.read_text() == before
+    with pytest.raises(SystemExit):
+        train.main(["--data-dir", str(data_dir), "--resume"])  # needs --output
+
+
 def test_command_line_with_random_embeddings_and_other_options(data_dir):
     options = ["--data-dir", str(data_dir), "--embeddings", "random", "--min-count", "1", "--epochs", "1"]
     options += ["--decoder", "softmax", "--context", "none", "--pooling", "last", "--freeze-embeddings"]
