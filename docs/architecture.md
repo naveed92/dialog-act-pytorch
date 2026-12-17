@@ -15,12 +15,12 @@ output layer then gives every utterance a label. All variants are options of the
 from dialog_act.models import DialogActTagger
 
 model = DialogActTagger(
-    emb_matrix,            # word vectors, (vocabulary size, 300)
+    emb_matrix,  # word vectors, (vocabulary size, 300)
     n_labels=41,
-    pooling="attention",   # or "last"
-    context="lstm",        # or "none"
-    graph=False,           # True adds the speaker-graph GCN
-    decoder="crf",         # or "softmax"
+    pooling="attention",  # or "last"
+    context="lstm",  # or "none"
+    graph=False,  # True adds the speaker-graph GCN
+    decoder="crf",  # or "softmax"
 )
 ```
 
