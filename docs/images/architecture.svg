@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" width="720" height="560" role="img">
+<title>The hierarchical tagger: utterance encoder, dialogue encoder and output layer</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 1 L9 5 L0 9 z" fill="#666666"/>
+</marker>
+</defs>
+<rect width="720" height="560" rx="8" fill="#ffffff"/>
+<text x="120.0" y="30.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="middle" font-weight="600">A</text>
+<text x="120.0" y="48.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Do you have any pets?</text>
+<line x1="120.0" y1="58.0" x2="120.0" y2="76.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="50" y="78" width="140" height="40" rx="6" fill="#e3effd" stroke="#9dc8f7" stroke-width="1.5"/>
+<text x="120.0" y="95.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">Word vectors</text>
+<text x="120.0" y="110.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">+ word BiLSTM</text>
+<line x1="120.0" y1="118.0" x2="120.0" y2="136.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="50" y="138" width="140" height="30" rx="6" fill="#e3effd" stroke="#9dc8f7" stroke-width="1.5"/>
+<text x="120.0" y="158.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">Pooling</text>
+<line x1="120.0" y1="168.0" x2="120.0" y2="196.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="120.0" y1="222.0" x2="120.0" y2="258.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="120.0" y1="318.0" x2="120.0" y2="366.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="120.0" y1="406.0" x2="120.0" y2="434.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="120.0" y1="474.0" x2="120.0" y2="502.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="120.0" y="524.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#191919" text-anchor="middle" font-weight="600">qy</text>
+<text x="280.0" y="30.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="middle" font-weight="600">B</text>
+<text x="280.0" y="48.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Uh-huh.</text>
+<line x1="280.0" y1="58.0" x2="280.0" y2="76.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="210" y="78" width="140" height="40" rx="6" fill="#e3effd" stroke="#9dc8f7" stroke-width="1.5"/>
+<text x="280.0" y="95.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">Word vectors</text>
+<text x="280.0" y="110.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">+ word BiLSTM</text>
+<line x1="280.0" y1="118.0" x2="280.0" y2="136.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="210" y="138" width="140" height="30" rx="6" fill="#e3effd" stroke="#9dc8f7" stroke-width="1.5"/>
+<text x="280.0" y="158.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">Pooling</text>
+<line x1="280.0" y1="168.0" x2="280.0" y2="196.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="280.0" y1="222.0" x2="280.0" y2="258.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="280.0" y1="318.0" x2="280.0" y2="366.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="280.0" y1="406.0" x2="280.0" y2="434.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="280.0" y1="474.0" x2="280.0" y2="502.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="280.0" y="524.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#191919" text-anchor="middle" font-weight="600">ny</text>
+<text x="440.0" y="30.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="middle" font-weight="600">B</text>
+<text x="440.0" y="48.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">We have two cats.</text>
+<line x1="440.0" y1="58.0" x2="440.0" y2="76.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="370" y="78" width="140" height="40" rx="6" fill="#e3effd" stroke="#9dc8f7" stroke-width="1.5"/>
+<text x="440.0" y="95.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">Word vectors</text>
+<text x="440.0" y="110.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">+ word BiLSTM</text>
+<line x1="440.0" y1="118.0" x2="440.0" y2="136.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="370" y="138" width="140" height="30" rx="6" fill="#e3effd" stroke="#9dc8f7" stroke-width="1.5"/>
+<text x="440.0" y="158.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="middle" font-weight="400">Pooling</text>
+<line x1="440.0" y1="168.0" x2="440.0" y2="196.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="440.0" y1="222.0" x2="440.0" y2="258.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="440.0" y1="318.0" x2="440.0" y2="366.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="440.0" y1="406.0" x2="440.0" y2="434.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="440.0" y1="474.0" x2="440.0" y2="502.0" stroke="#666666" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="440.0" y="524.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#191919" text-anchor="middle" font-weight="600">sd</text>
+<rect x="40" y="198" width="480" height="24" rx="6" fill="#f3f3f3" stroke="#c2c2c2" stroke-width="1.5"/>
+<text x="280.0" y="215.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">one vector per utterance (200 numbers)</text>
+<rect x="40" y="260" width="480" height="58" rx="6" fill="#fdebe1" stroke="#f6b594" stroke-width="1.5"/>
+<text x="280.0" y="284.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Dialogue BiLSTM</text>
+<text x="280.0" y="303.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">reads the utterance vectors in order, in both directions</text>
+<rect x="560" y="260" width="130" height="58" rx="6" fill="#ffffff" stroke="#f6b594" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="625.0" y="284.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">Speaker-graph</text>
+<text x="625.0" y="303.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">GCN (optional)</text>
+<path d="M520 210 H625 V258" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<line x1="625.0" y1="318.0" x2="625.0" y2="366.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<rect x="40" y="368" width="650" height="38" rx="6" fill="#f3f3f3" stroke="#c2c2c2" stroke-width="1.5"/>
+<text x="365.0" y="392.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">Linear layer: a score for each of the 41 labels, per utterance</text>
+<rect x="40" y="436" width="650" height="38" rx="6" fill="#f3f3f3" stroke="#c2c2c2" stroke-width="1.5"/>
+<text x="365.0" y="460.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#191919" text-anchor="middle" font-weight="400">CRF: the best sequence of labels for the conversation (or a softmax per utterance)</text>
+<rect x="556" y="84" width="12" height="12" rx="3" fill="#e3effd" stroke="#9dc8f7"/>
+<text x="576.0" y="95.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="start" font-weight="400">one utterance at a time</text>
+<rect x="556" y="108" width="12" height="12" rx="3" fill="#fdebe1" stroke="#f6b594"/>
+<text x="576.0" y="119.0" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#666666" text-anchor="start" font-weight="400">the whole conversation</text>
+</svg>

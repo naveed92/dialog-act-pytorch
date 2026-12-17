@@ -36,6 +36,9 @@ words ──► word BiLSTM ──► pooling ──► utterance vector ──�
                                               └────► speaker-graph GCN ──────┘   (optional)
 ```
 
+[docs/architecture.md](docs/architecture.md) walks through the model step by step, with the
+shape of every tensor and the number of parameters of each part.
+
 Every variant is an option of one class, `DialogActTagger`:
 
 | Option | Values | What it changes |
@@ -401,10 +404,9 @@ The code, the tests and the measurements are in place. Done and still to do:
   the 41 labels, see [A language model as a reference point](#a-language-model-as-a-reference-point).
   The size of the model is not published. Still open: an open model that runs locally, which
   needs no key, sends no corpus text to a third party and has a known size.
-- [ ] **Documentation of the architectures.** A guide that explains each part of the model
-  and why it is there: the word BiLSTM and the two kinds of pooling, the dialogue BiLSTM, the
-  CRF and what its transitions add over a softmax layer, the speaker graph and its
-  convolution, and the transformer encoder, with diagrams and the tensor shapes at each step.
+- [x] **Documentation of the architectures.** [docs/architecture.md](docs/architecture.md)
+  explains each part of the model and why it is there, with diagrams and the tensor shapes
+  at each step.
 - [ ] **A Japanese corpus.** A public Japanese corpus with one label per utterance is the
   next target.
 
@@ -425,6 +427,7 @@ src/dialog_act/
 ├── train.py           experiments (python -m dialog_act.train)
 ├── llm.py             a language model that is not trained, as a reference (python -m dialog_act.llm)
 └── predict.py         Predictor, checkpoints (python -m dialog_act.predict)
+docs/                  architecture.md, a guide to the model with tensor shapes
 data/                  downloads land here; nothing is stored in the repository
 results/               JSON output of the runs reported above
 scripts/               summarize_results.py
