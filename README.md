@@ -52,74 +52,79 @@ models of conversation such as [DialogueGCN](https://aclanthology.org/D19-1015/)
 
 ## Results
 
-**Preliminary: one run per row**, with seed 0 and the default settings. The remaining seeds
-are still to be run, see [Status](#status), so read the table as a first measurement and not
-as a ranking. All numbers are percentages on the Switchboard Dialog Act Corpus and come from
+Every BiLSTM row is five runs, with seeds 0 to 4, and every DistilRoBERTa row three, with seeds
+0 to 2, all with the default settings. The table gives the mean and the standard deviation
+over the runs. All numbers are percentages on the Switchboard Dialog Act Corpus and come from
 the files in [`results/`](results), through `scripts/summarize_results.py`.
 
 | Model | Test accuracy | Test macro F1 | Test accuracy, last epoch | Validation accuracy | Best epoch | Runs |
 | --- | --- | --- | --- | --- | --- | --- |
-| BiLSTM + dialogue BiLSTM + softmax | 76.2 | 42.7 | 75.6 | 78.9 | 9.0 | 1 |
-| BiLSTM + dialogue BiLSTM + CRF | 76.0 | 43.6 | 75.5 | 78.8 | 9.0 | 1 |
-| BiLSTM, last-state pooling + dialogue BiLSTM + CRF | 76.2 | 44.1 | 75.8 | 78.9 | 11.0 | 1 |
-| BiLSTM + dialogue BiLSTM + GCN + CRF | 77.2 | 49.2 | 76.6 | 79.2 | 12.0 | 1 |
-| BiLSTM + no context + softmax | 72.7 | 33.5 | 72.4 | 76.3 | 10.0 | 1 |
-| distilroberta-base + no context + softmax | 76.5 | 46.5 | 76.5 | 79.0 | 3.0 | 1 |
-| distilroberta-base + dialogue BiLSTM + CRF | 79.0 | 53.7 | 79.2 | 82.0 | 2.0 | 1 |
+| BiLSTM + dialogue BiLSTM + softmax | 75.4 ± 0.9 | 39.7 ± 5.2 | 75.3 ± 0.5 | 78.5 ± 0.6 | 7.0 | 5 |
+| BiLSTM + dialogue BiLSTM + CRF | 75.7 ± 0.5 | 43.8 ± 2.6 | 75.3 ± 0.3 | 78.5 ± 0.4 | 8.2 | 5 |
+| BiLSTM, last-state pooling + dialogue BiLSTM + CRF | 75.9 ± 0.4 | 41.5 ± 3.0 | 75.6 ± 0.7 | 78.6 ± 0.6 | 8.6 | 5 |
+| BiLSTM + dialogue BiLSTM + GCN + CRF | 76.0 ± 0.8 | 45.8 ± 3.8 | 75.4 ± 1.2 | 78.8 ± 0.4 | 8.6 | 5 |
+| BiLSTM + no context + softmax | 72.5 ± 0.3 | 32.8 ± 1.8 | 72.2 ± 0.3 | 76.2 ± 0.3 | 7.2 | 5 |
+| distilroberta-base + no context + softmax | 76.1 ± 0.5 | 46.1 ± 0.5 | 76.1 ± 0.5 | 79.2 ± 0.3 | 2.7 | 3 |
+| distilroberta-base + dialogue BiLSTM + CRF | 79.3 ± 0.7 | 53.8 ± 1.3 | 78.7 ± 1.7 | 82.1 ± 0.2 | 2.3 | 3 |
 | claude-opus-5.5, not trained, whole dialogue | 79.8 | 59.0 | – | 81.3 | – | 1 |
 
 The last row is a reference point and not a model of this library: Claude Opus 5.5 labels
 every dialogue from a description of the 41 labels, without any training, see
-[A language model as a reference point](#a-language-model-as-a-reference-point). It has no
-epochs, hence the dashes.
+[A language model as a reference point](#a-language-model-as-a-reference-point). It is one
+pass without epochs, hence the dashes and the missing standard deviation.
 
 Difference in test accuracy to the BiLSTM-CRF in the second row, with an interval from a
-paired bootstrap over the 19 test dialogues:
+paired bootstrap over the 19 test dialogues. The correct labels of a dialogue are averaged
+over the runs of a model first:
 
 | Model | Accuracy difference | 95% interval | Resamples in which it is ahead |
 | --- | --- | --- | --- |
-| BiLSTM + dialogue BiLSTM + softmax | +0.1 | -0.6 to +0.8 | 63% |
-| BiLSTM, last-state pooling + dialogue BiLSTM + CRF | +0.2 | -0.7 to +1.1 | 64% |
-| BiLSTM + dialogue BiLSTM + GCN + CRF | +1.2 | +0.2 to +2.3 | 99% |
-| BiLSTM + no context + softmax | -3.3 | -4.4 to -2.1 | 0% |
-| distilroberta-base + no context + softmax | +0.4 | -1.0 to +1.9 | 72% |
-| distilroberta-base + dialogue BiLSTM + CRF | +2.9 | +1.7 to +4.2 | 100% |
-| claude-opus-5.5, not trained, whole dialogue | +3.8 | +1.8 to +5.9 | 100% |
+| BiLSTM + dialogue BiLSTM + softmax | -0.3 | -0.7 to +0.1 | 11% |
+| BiLSTM, last-state pooling + dialogue BiLSTM + CRF | +0.2 | -0.2 to +0.6 | 87% |
+| BiLSTM + dialogue BiLSTM + GCN + CRF | +0.3 | -0.2 to +0.9 | 87% |
+| BiLSTM + no context + softmax | -3.2 | -4.3 to -2.0 | 0% |
+| distilroberta-base + no context + softmax | +0.4 | -1.0 to +1.8 | 73% |
+| distilroberta-base + dialogue BiLSTM + CRF | +3.6 | +2.5 to +4.7 | 100% |
+| claude-opus-5.5, not trained, whole dialogue | +4.2 | +2.4 to +6.0 | 100% |
 
 How to read these:
 
-- **One run each.** A single run does not show how much the scores vary from seed to seed,
-  so differences of less than a point should not be read as real. The bootstrap intervals
-  cover the choice of test dialogues only, not that variation.
-- **Dialogue context is the clear effect.** Without the dialogue BiLSTM, accuracy is 3.3
-  points lower (interval 2.1 to 4.4) and macro F1 about 10 points lower.
-- **The CRF does not improve accuracy here**: 76.0 with it, 76.2 with a softmax layer.
-  Kumar et al. report a gain of 5 points from the CRF on their version of the corpus, 74.1 to
-  79.2. This run does not show such a gain.
-- **Attention and last-state pooling** give the same accuracy within the noise.
-- **The speaker-graph GCN** is 1.2 points ahead of the BiLSTM-CRF (interval 0.2 to 2.3) and
-  5.6 points ahead in macro F1. That is the largest difference among the BiLSTM models
-  with context, and it rests on one run. The remaining seeds will show whether it holds.
+- **Two kinds of spread.** The standard deviations show how much the runs of a model differ.
+  The bootstrap intervals show how much a difference depends on which dialogues are in the
+  test split. Between runs, accuracy moves by 0.3 to 0.9 points and the macro F1 of the BiLSTM
+  rows by 2 to 5 points, so a few points of macro F1 between two BiLSTM rows are noise.
+- **Dialogue context is the clear effect.** Without the dialogue BiLSTM, accuracy is 3.2
+  points lower (interval 2.0 to 4.3) and macro F1 11 points lower. The models without context
+  find almost no yes answer: their F1 on `ny` is below 1, against 75 with context.
+- **The CRF does not improve accuracy here**: 75.7 with it and 75.4 with a softmax layer, a
+  difference of 0.3 with an interval from -0.1 to +0.7. Kumar et al. report a gain of 5
+  points from the CRF on their version of the corpus, 74.1 to 79.2. These runs do not show
+  such a gain. The softmax runs differ more from each other, most of all in macro F1.
+- **Attention and last-state pooling** give the same accuracy, 75.7 and 75.9.
+- **The speaker-graph GCN does not hold up.** In its first run it was 1.2 points ahead of the
+  BiLSTM-CRF, with an interval from 0.2 to 2.3. That was its best run. Over five runs it is
+  at 76.0 against 75.7, a difference of 0.3 with an interval from -0.2 to +0.9, and its
+  macro F1 of 45.8 ± 3.8 against 43.8 ± 2.6 is inside the spread of the runs.
 - **DistilRoBERTa without context reaches the level of the BiLSTM models with context**,
-  76.5.
+  76.1.
 - **Context helps a pre-trained encoder too.** With the dialogue BiLSTM and the CRF on top,
-  DistilRoBERTa reaches 79.0, the best trained row of the table: 2.5 points above
-  DistilRoBERTa without context (interval 1.4 to 3.7) and 7 points above it in macro F1. This
-  is one run as well.
+  DistilRoBERTa reaches 79.3, the best trained row of the table: 3.2 points above
+  DistilRoBERTa without context (interval 2.2 to 4.2) and almost 8 points above it in macro
+  F1.
 - **A language model without training is level with the best trained model.** Claude Opus
-  5.5 reaches 79.8, which is 0.9 points above DistilRoBERTa with context, with an interval
-  from -0.9 to +2.5: no clear difference in accuracy. In macro F1 it is 5 points ahead, 59.0
-  against 53.7, because it finds rare labels from their description alone. Declarative
-  yes-no questions (`qy^d`) have an F1 of 59 with it, 25 with DistilRoBERTa and context and
-  10 with the BiLSTM-CRF; reformulations (`bf`) 39, 0 and 0. On labels that follow
-  conventions of the corpus it is behind the trained DistilRoBERTa: 76 against 82 for
-  abandoned utterances (`%`) and 49 against 67 for response acknowledgements (`bk`). The
-  comparison is not like for like: the model is far larger, its size is not published, and
-  the corpus has been public for decades, so the model may have seen these dialogues with
-  their labels.
-- **Validation accuracy is 1.9 to 3.6 points above test accuracy** for every trained model.
+  5.5 reaches 79.8, which is 0.6 points above the mean of DistilRoBERTa with context, with an
+  interval from -1.1 to +2.2: no clear difference in accuracy, and one of the three
+  DistilRoBERTa runs is above it at 80.1. In macro F1 it is 5 points ahead, 59.0 against
+  53.8, because it finds rare labels from their description alone. Declarative yes-no
+  questions (`qy^d`) have an F1 of 59 with it, 29 with DistilRoBERTa and context and 8 with
+  the BiLSTM-CRF; reformulations (`bf`) 39, 3 and 2. On labels that follow conventions of
+  the corpus it is behind the trained DistilRoBERTa: 76 against 82 for abandoned utterances
+  (`%`) and 49 against 61 for response acknowledgements (`bk`). The comparison is not like
+  for like: the model is far larger, its size is not published, and the corpus has been
+  public for decades, so the model may have seen these dialogues with their labels.
+- **Validation accuracy is 2.7 to 3.7 points above test accuracy** for every trained model.
   Duran et al. (2023) also find validation above test on these files, by about 2 points for
-  RoBERTa. The language model, for which nothing is selected on the validation split, is 1.5
+  RoBERTa. The language model, for which nothing is selected on the validation split, is 1.4
   points higher there too, so a good part of the gap is that the test dialogues are harder.
 - **Macro F1 is far below accuracy** because many labels are rare and hard. The table below
   shows it: declarative questions (`qy^d`), which have the words of a statement, are almost
@@ -129,26 +134,26 @@ How to read these:
 [Duran et al. (2023)](https://doi.org/10.1017/S1351324921000310) prepared the files used
 here and work with the same 41 labels and the same split. Their models classify every
 utterance on its own. They report a mean test accuracy over 10 runs of 73.06 for an LSTM and
-76.22 for RoBERTa; the two rows without context here are at 72.7 and 76.5. Kumar et al. (2018) report 79.2 for their hierarchical BiLSTM-CRF, with 42
+76.22 for RoBERTa; the two rows without context here are at 72.5 and 76.1, the second with the smaller DistilRoBERTa. Kumar et al. (2018) report 79.2 for their hierarchical BiLSTM-CRF, with 42
 labels, a different preparation of the corpus and a validation split taken from the training
 dialogues, so their number and the ones here are not directly comparable.
 
-Scores of the 12 most frequent labels for the BiLSTM-CRF:
+Scores of the 12 most frequent labels for the BiLSTM-CRF, averaged over its five runs:
 
 | Label | Name | Test utterances | Share | Precision | Recall | F1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sd` | Statement-non-opinion | 1,317 | 32.3% | 76.6 | 87.9 | 81.8 |
-| `b` | Acknowledge (Backchannel) | 764 | 18.7% | 84.4 | 88.2 | 86.2 |
-| `sv` | Statement-opinion | 718 | 17.6% | 70.4 | 62.7 | 66.3 |
-| `%` | Abandoned or Turn-Exit, Uninterpretable | 349 | 8.6% | 76.9 | 81.1 | 78.9 |
-| `aa` | Agree/Accept | 207 | 5.1% | 63.3 | 60.9 | 62.1 |
-| `qy` | Yes-No-Question | 84 | 2.1% | 70.5 | 79.8 | 74.9 |
-| `fc` | Conventional-closing | 81 | 2.0% | 79.6 | 96.3 | 87.2 |
-| `ba` | Appreciation | 76 | 1.9% | 75.6 | 81.6 | 78.5 |
-| `ny` | Yes answers | 73 | 1.8% | 85.2 | 71.2 | 77.6 |
-| `qw` | Wh-Question | 55 | 1.3% | 68.3 | 74.5 | 71.3 |
-| `qy^d` | Declarative Yes-No-Question | 36 | 0.9% | 40.0 | 5.6 | 9.8 |
-| `bk` | Response Acknowledgement | 28 | 0.7% | 60.9 | 50.0 | 54.9 |
+| `sd` | Statement-non-opinion | 1,317 | 32.3% | 77.7 | 85.7 | 81.4 |
+| `b` | Acknowledge (Backchannel) | 764 | 18.7% | 83.0 | 90.4 | 86.5 |
+| `sv` | Statement-opinion | 718 | 17.6% | 68.8 | 64.1 | 66.2 |
+| `%` | Abandoned or Turn-Exit, Uninterpretable | 349 | 8.6% | 78.6 | 79.3 | 78.9 |
+| `aa` | Agree/Accept | 207 | 5.1% | 63.2 | 58.6 | 60.6 |
+| `qy` | Yes-No-Question | 84 | 2.1% | 65.8 | 80.0 | 72.1 |
+| `fc` | Conventional-closing | 81 | 2.0% | 87.1 | 97.3 | 91.9 |
+| `ba` | Appreciation | 76 | 1.9% | 69.0 | 82.1 | 74.9 |
+| `ny` | Yes answers | 73 | 1.8% | 82.7 | 69.3 | 75.4 |
+| `qw` | Wh-Question | 55 | 1.3% | 70.7 | 74.9 | 72.6 |
+| `qy^d` | Declarative Yes-No-Question | 36 | 0.9% | 43.5 | 4.4 | 7.6 |
+| `bk` | Response Acknowledgement | 28 | 0.7% | 63.5 | 45.0 | 52.5 |
 
 ## Quick start
 
@@ -162,7 +167,7 @@ python -m dialog_act.train         # one run of the BiLSTM-CRF
 ```
 
 Python 3.10 or newer and PyTorch are required. A GPU is not: on a 10-core laptop
-CPU an epoch of the BiLSTM-CRF takes about a minute, and a run stops after 14 to 17 epochs.
+CPU an epoch of the BiLSTM-CRF takes about a minute, and a run stops after 8 to 17 epochs.
 
 To try the code without the large word-vector download, fetch only the corpus and start
 from random word vectors:
@@ -174,8 +179,9 @@ python -m dialog_act.train --embeddings random --epochs 3
 
 ## Running experiments
 
-The rows of the results table are these commands. Each ran once, with the default `--seeds 0`;
-add `--seeds 0-4 --resume` for five runs, of which the finished ones are kept:
+The rows of the results table are these commands, with `--seeds 0-4` added for the BiLSTM rows
+and `--seeds 0-2` for the transformer rows. With `--resume` as well, a job that was
+interrupted keeps its finished runs:
 
 ```bash
 python -m dialog_act.train --decoder softmax                  --output results/bilstm_softmax.json
@@ -384,10 +390,10 @@ under the corpus terms.
 
 ## Status
 
-The code, the tests and the first measurements are in place. Still to do:
+The code, the tests and the measurements are in place. Done and still to do:
 
-- [ ] **Remaining seeds.** Every row is one run. Planned: five seeds for the BiLSTM rows and
-  three for the transformer rows, with means and standard deviations in the table.
+- [x] **Remaining seeds.** Five runs for every BiLSTM row and three for every transformer
+  row, with means and standard deviations in the table.
 - [x] **DistilRoBERTa with the dialogue BiLSTM and CRF.** The first run is in the table. The
   14 GB of an earlier attempt were cached memory and not the batch size, see
   [Evaluation protocol](#evaluation-protocol).
@@ -401,9 +407,6 @@ The code, the tests and the first measurements are in place. Still to do:
   convolution, and the transformer encoder, with diagrams and the tensor shapes at each step.
 - [ ] **A Japanese corpus.** The project began on Japanese data, and a public Japanese
   corpus with one label per utterance is the next target.
-
-`results/distilroberta_softmax.json` records `--seeds 0-2` in its arguments but holds one
-run: the job was stopped after the first seed.
 
 ## Project layout
 
