@@ -405,8 +405,8 @@ The code, the tests and the measurements are in place. Done and still to do:
   and why it is there: the word BiLSTM and the two kinds of pooling, the dialogue BiLSTM, the
   CRF and what its transitions add over a softmax layer, the speaker graph and its
   convolution, and the transformer encoder, with diagrams and the tensor shapes at each step.
-- [ ] **A Japanese corpus.** The project began on Japanese data, and a public Japanese
-  corpus with one label per utterance is the next target.
+- [ ] **A Japanese corpus.** A public Japanese corpus with one label per utterance is the
+  next target.
 
 ## Project layout
 
@@ -445,10 +445,9 @@ preview the API reference locally, run `pip install -e ".[docs]"` and then
 
 ## History
 
-The project began in 2020 as dialogue act classification on private Japanese data. This
-repository is a rewrite with a fresh history: the models were reimplemented as one class with
-options, and all experiments were rerun on a public corpus. The original data, labels and
-notebooks are not part of it.
+This repository is a rewrite of code first written in 2020, with a fresh history: the models
+were reimplemented as one class with options, and all experiments were run on a public
+corpus.
 
 The rewrite fixed defects that affect results, so numbers from the earlier code are not
 comparable with the ones above. Each is now covered by a test:
